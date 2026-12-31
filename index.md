@@ -84,7 +84,7 @@ author_profile: true
     snowflake.style.opacity = Math.random() * 0.6 + 0.4; // от 0.4 до 1.0
     
     // Случайная скорость падения (от 5 до 12 секунд)
-    const duration = Math.random() * 7 + 6;
+    const duration = Math.random() * 2.5 + 1.5;
     snowflake.style.animationDuration = duration + 's';
     
     container.appendChild(snowflake);
