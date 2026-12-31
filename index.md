@@ -38,7 +38,7 @@ author_profile: true
   .snowflake {
     position: fixed;
     top: -10px;
-    color: #a8d8ff; /* Цвет снежинок (для светлого фона замените на #bfe2ff) */
+    color: #1e6091; /* Цвет снежинок (для светлого фона замените на #bfe2ff) */
     font-size: 1em;
     font-family: Arial, sans-serif;
     text-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
@@ -59,7 +59,7 @@ author_profile: true
   function createSnowflake() {
     const snow = document.createElement('div');
     snow.classList.add('snowflake');
-    snow.innerHTML = 'слово'; // Можно заменить на '•' для мелкого снега
+    snow.innerHTML = '❄'; // Можно заменить на '•' для мелкого снега
     snow.style.left = Math.random() * 100 + 'vw';
     snow.style.animationDuration = Math.random() * 3 + 4 + 's'; // Скорость падения
     snow.style.opacity = Math.random();
