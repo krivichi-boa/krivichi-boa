@@ -69,7 +69,7 @@ author_profile: true
 
 <script>
   const container = document.getElementById('snow-container');
-  const snowSymbols = ['❄', '❅', '❆','С рождеством и Новым годом']; // Варианты снежинок (можно оставить только '❄')
+  const snowSymbols = ['С рождеством и Новым годом']; // Варианты снежинок (можно оставить только '❄')
 
   function createSnowflake() {
     const snowflake = document.createElement('div');
