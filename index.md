@@ -69,7 +69,7 @@ author_profile: true
 
 <script>
   const container = document.getElementById('snow-container');
-  const snowSymbols = ['❄', '❅', '❆']; // Варианты снежинок (можно оставить только '❄')
+  const snowSymbols = ['📱']; // Варианты снежинок (можно оставить то['❄', '❅', '❆']лько '❄')
 
   function createSnowflake() {
     const snowflake = document.createElement('div');
@@ -84,7 +84,7 @@ author_profile: true
     snowflake.style.opacity = Math.random() * 0.6 + 0.4; // от 0.4 до 1.0
     
     // Случайная скорость падения (от 5 до 12 секунд)
-    const duration = Math.random() * 0.5 + 0.2;
+    const duration = Math.random() * 3.5 + 0.2;
     snowflake.style.animationDuration = duration + 's';
     
     container.appendChild(snowflake);
