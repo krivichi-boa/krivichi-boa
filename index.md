@@ -84,7 +84,7 @@ author_profile: true
 
   // Чуть более резкая смена порывов (0.05 вместо 0.03)
   function updateWind() {
-    currentWind += (targetWind - currentWind) * 0.05;
+    currentWind += (targetWind - currentWind) * 0.03;
     document.documentElement.style.setProperty('--wind', currentWind.toFixed(2) + 'vw');
     requestAnimationFrame(updateWind);
   }
@@ -104,7 +104,7 @@ author_profile: true
 
     // При сильном порыве снег несётся почти горизонтально и очень быстро
     const windSpeedBoost = Math.abs(currentWind) * 0.015;
-    const duration = Math.max(0.7, (Math.random() * 9.6 + 1.1) - windSpeedBoost);
+    const duration = Math.max(0.7, (Math.random() * 9.6 + 9.5) - windSpeedBoost);
     snowflake.style.animationDuration = duration + 's';
 
     container.appendChild(snowflake);
