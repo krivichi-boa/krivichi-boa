@@ -118,6 +118,6 @@ author_profile: true
     }, duration * 1000);
   }
 
-  setInterval(createSnowflake, 1);
+  setInterval(createSnowflake, 1000);
 </script>
 
