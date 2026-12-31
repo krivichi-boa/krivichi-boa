@@ -36,13 +36,17 @@ author_profile: true
 
 
 <style>
+  :root {
+    --wind: 20vw; /* Начальная сила и направление ветра */
+  }
+
   .snowflake-container {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    pointer-events: none; /* Позволяет кликать сквозь снежинки */
+    pointer-events: none;
     z-index: 9999;
     overflow: hidden;
   }
@@ -52,15 +56,17 @@ author_profile: true
     top: -10%;
     color: #1e90ff; /* Тёмно-голубой цвет (DodgerBlue) */
     user-select: none;
+    will-change: transform;
     animation: fall linear forwards;
   }
 
   @keyframes fall {
     0% {
-      transform: translateY(0) rotate(0deg);
+      transform: translate(0, 0) rotate(0deg);
     }
     100% {
-      transform: translateY(115vh) rotate(360deg);
+      /* Сдвиг по горизонтали зависит от текущей переменной ветра */
+      transform: translate(var(--wind), 115vh) rotate(720deg);
     }
   }
 </style>
@@ -69,32 +75,49 @@ author_profile: true
 
 <script>
   const container = document.getElementById('snow-container');
-  const snowSymbols = ['❄', '❅', '❆'] ; // Варианты снежинок (можно оставить только '❄')
+  const snowSymbols = ['❄', '❅', '❆'];
+  const maxSnowflakes = 90;
+
+  let currentWind = 20; // Текущий сдвиг в vw
+  let targetWind = 20;  // Целевой сдвиг при порыве
+
+  // Каждые 4 секунды задаём новый порыв ветра (от -35vw влево до +35vw вправо)
+  setInterval(() => {
+    targetWind = Math.floor(Math.random() * 71) - 35;
+  }, 4000);
+
+  // Плавно меняем силу ветра, чтобы снег не дёргался рывками
+  function updateWind() {
+    currentWind += (targetWind - currentWind) * 0.03;
+    document.documentElement.style.setProperty('--wind', currentWind.toFixed(2) + 'vw');
+    requestAnimationFrame(updateWind);
+  }
+  updateWind();
 
   function createSnowflake() {
+    if (container.children.length >= maxSnowflakes) return;
+
     const snowflake = document.createElement('div');
     snowflake.classList.add('snowflake');
-    
-    // Выбираем символ
     snowflake.innerText = snowSymbols[Math.floor(Math.random() * snowSymbols.length)];
     
-    // Случайная позиция по горизонтали, размер и прозрачность
-    snowflake.style.left = Math.random() * 100 + 'vw';
-    snowflake.style.fontSize = (Math.random() * 15 + 12) + 'px'; // от 12px до 27px
-    snowflake.style.opacity = Math.random() * 0.6 + 0.4; // от 0.4 до 1.0
+    // Спавним с запасом по бокам (от -35vw до 135vw), чтобы при любом ветре не было пустот
+    snowflake.style.left = (Math.random() * 170 - 35) + 'vw';
+    snowflake.style.fontSize = (Math.random() * 14 + 10) + 'px';
+    snowflake.style.opacity = Math.random() * 0.7 + 0.3;
     
-    // Случайная скорость падения (от 5 до 12 секунд)
-    const duration = Math.random() * 3.5 + 2.6;
+    // Чем сильнее текущий ветер, тем быстрее летит снег
+    const windSpeedBoost = Math.abs(currentWind) * 0.015;
+    const duration = Math.max(1.0, (Math.random() * 1.2 + 1.4) - windSpeedBoost);
     snowflake.style.animationDuration = duration + 's';
     
     container.appendChild(snowflake);
 
-    // Удаляем снежинку после завершения падения, чтобы не нагружать страницу
     setTimeout(() => {
       snowflake.remove();
     }, duration * 1000);
   }
 
-  // Создаём новую снежинку каждые 250 миллисекунд
-  setInterval(createSnowflake, 0001);
+  setInterval(createSnowflake, 50);
 </script>
+
