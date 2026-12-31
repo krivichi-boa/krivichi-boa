@@ -34,43 +34,61 @@ author_profile: true
   }
 </style>
 
-<style>
-  .snowflake {
-    position: fixed;
-    top: -10px;
-    color: #1e6091; /* Цвет снежинок (для светлого фона замените на #bfe2ff) */
-    font-size: 1em;
-    font-family: Arial, sans-serif;
-    text-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
-    user-select: none;
-    pointer-events: none;
-    z-index: 9999;
-    animation: fall linear forwards;
-  }
-
-  @keyframes fall {
-    to {
-      transform: translateY(105vh);
-    }
-  }
-</style>
-
+<canvas id="snow-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;"></canvas>
 <script>
-  function createSnowflake() {
-    const snow = document.createElement('div');
-    snow.classList.add('snowflake');
-    snow.innerHTML = '❄'; // Можно заменить на '•' для мелкого снега
-    snow.style.left = Math.random() * 100 + 'vw';
-    snow.style.animationDuration = Math.random() * 3 + 4 + 's'; // Скорость падения
-    snow.style.opacity = Math.random();
-    snow.style.fontSize = Math.random() * 10 + 10 + 'px';
+  (function() {
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
 
-    document.body.appendChild(snow);
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
 
-    setTimeout(() => {
-      snow.remove();
-    }, 7000);
-  }
+    const snowflakes = [];
+    const count = 80; // Количество снежинок
+    const color = '#1e6091'; // Тёмно-голубой цвет (можно заменить на #0077b6 или #2b5876)
 
-  setInterval(createSnowflake, 2); // Частота появления (меньше число = гуще снег)
+    for (let i = 0; i < count; i++) {
+      snowflakes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 3 + 1.5, // Размер снежинок
+        d: Math.random() * count,
+        speed: Math.random() * 1 + 0.5 // Скорость падения
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const f = snowflakes[i];
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+      }
+      ctx.fill();
+      update();
+      requestAnimationFrame(draw);
+    }
+
+    let angle = 0;
+    function update() {
+      angle += 0.01;
+      for (let i = 0; i < count; i++) {
+        const f = snowflakes[i];
+        f.y += f.speed;
+        f.x += Math.sin(angle + f.d) * 0.5;
+
+        if (f.y > height) {
+          snowflakes[i] = { x: Math.random() * width, y: -10, r: f.r, d: f.d, speed: f.speed };
+        }
+      }
+    }
+
+    draw();
+  })();
 </script>
