@@ -115,6 +115,6 @@ author_profile: true
   }
 
   // Частый спавн снежинок (каждые 15 мс)
-  setInterval(createSnowflake, 15);
+  setInterval(createSnowflake, 180);
 </script>
 
