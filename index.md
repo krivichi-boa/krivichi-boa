@@ -38,7 +38,7 @@ author_profile: true
   .snowflake {
     position: fixed;
     top: -10px;
-    color: #fff; /* Цвет снежинок (для светлого фона замените на #bfe2ff) */
+    color: #a8d8ff; /* Цвет снежинок (для светлого фона замените на #bfe2ff) */
     font-size: 1em;
     font-family: Arial, sans-serif;
     text-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
