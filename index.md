@@ -104,7 +104,7 @@ author_profile: true
 
     // При сильном порыве снег несётся почти горизонтально и очень быстро
     const windSpeedBoost = Math.abs(currentWind) * 0.015;
-    const duration = Math.max(0.7, (Math.random() * 1.0 + 1.1) - windSpeedBoost);
+    const duration = Math.max(0.7, (Math.random() * 9.6 + 1.1) - windSpeedBoost);
     snowflake.style.animationDuration = duration + 's';
 
     container.appendChild(snowflake);
