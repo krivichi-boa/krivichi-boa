@@ -59,7 +59,7 @@ author_profile: true
   function createSnowflake() {
     const snow = document.createElement('div');
     snow.classList.add('snowflake');
-    snow.innerHTML = '❄'; // Можно заменить на '•' для мелкого снега
+    snow.innerHTML = 'слово'; // Можно заменить на '•' для мелкого снега
     snow.style.left = Math.random() * 100 + 'vw';
     snow.style.animationDuration = Math.random() * 3 + 4 + 's'; // Скорость падения
     snow.style.opacity = Math.random();
@@ -72,5 +72,5 @@ author_profile: true
     }, 7000);
   }
 
-  setInterval(createSnowflake, 20); // Частота появления (меньше число = гуще снег)
+  setInterval(createSnowflake, 2); // Частота появления (меньше число = гуще снег)
 </script>
