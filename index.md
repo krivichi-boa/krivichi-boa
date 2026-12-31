@@ -96,5 +96,5 @@ author_profile: true
   }
 
   // Создаём новую снежинку каждые 250 миллисекунд
-  setInterval(createSnowflake, 1);
+  setInterval(createSnowflake, 100);
 </script>
