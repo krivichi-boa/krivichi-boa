@@ -69,7 +69,7 @@ author_profile: true
 
 <script>
   const container = document.getElementById('snow-container');
-  const snowSymbols = ['❄', '❅', '❆','С Новым годом!']; // Варианты снежинок (можно оставить только '❄')
+  const snowSymbols = ['❄', '❅', '❆']; // Варианты снежинок (можно оставить только '❄')
 
   function createSnowflake() {
     const snowflake = document.createElement('div');
@@ -84,7 +84,7 @@ author_profile: true
     snowflake.style.opacity = Math.random() * 0.6 + 0.4; // от 0.4 до 1.0
     
     // Случайная скорость падения (от 5 до 12 секунд)
-    const duration = Math.random() * 1 + 1;
+    const duration = Math.random() * 7 + 6;
     snowflake.style.animationDuration = duration + 's';
     
     container.appendChild(snowflake);
@@ -96,5 +96,5 @@ author_profile: true
   }
 
   // Создаём новую снежинку каждые 250 миллисекунд
-  setInterval(createSnowflake, 0,001);
+  setInterval(createSnowflake, 1);
 </script>
