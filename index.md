@@ -34,61 +34,67 @@ author_profile: true
   }
 </style>
 
-<canvas id="snow-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;"></canvas>
+
+<style>
+  .snowflake-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none; /* Позволяет кликать сквозь снежинки */
+    z-index: 9999;
+    overflow: hidden;
+  }
+
+  .snowflake {
+    position: absolute;
+    top: -10%;
+    color: #1e90ff; /* Тёмно-голубой цвет (DodgerBlue) */
+    user-select: none;
+    animation: fall linear forwards;
+  }
+
+  @keyframes fall {
+    0% {
+      transform: translateY(0) rotate(0deg);
+    }
+    100% {
+      transform: translateY(115vh) rotate(360deg);
+    }
+  }
+</style>
+
+<div class="snowflake-container" id="snow-container"></div>
+
 <script>
-  (function() {
-    const canvas = document.getElementById('snow-canvas');
-    const ctx = canvas.getContext('2d');
-    let width = canvas.width = window.innerWidth;
-    let height = canvas.height = window.innerHeight;
+  const container = document.getElementById('snow-container');
+  const snowSymbols = ['❄', '❅', '❆']; // Варианты снежинок (можно оставить только '❄')
 
-    window.addEventListener('resize', () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    });
+  function createSnowflake() {
+    const snowflake = document.createElement('div');
+    snowflake.classList.add('snowflake');
+    
+    // Выбираем символ
+    snowflake.innerText = snowSymbols[Math.floor(Math.random() * snowSymbols.length)];
+    
+    // Случайная позиция по горизонтали, размер и прозрачность
+    snowflake.style.left = Math.random() * 100 + 'vw';
+    snowflake.style.fontSize = (Math.random() * 15 + 12) + 'px'; // от 12px до 27px
+    snowflake.style.opacity = Math.random() * 0.6 + 0.4; // от 0.4 до 1.0
+    
+    // Случайная скорость падения (от 5 до 12 секунд)
+    const duration = Math.random() * 7 + 5;
+    snowflake.style.animationDuration = duration + 's';
+    
+    container.appendChild(snowflake);
 
-    const snowflakes = [];
-    const count = 80; // Количество снежинок
-    const color = '#1e6091'; // Тёмно-голубой цвет (можно заменить на #0077b6 или #2b5876)
+    // Удаляем снежинку после завершения падения, чтобы не нагружать страницу
+    setTimeout(() => {
+      snowflake.remove();
+    }, duration * 1000);
+  }
 
-    for (let i = 0; i < count; i++) {
-      snowflakes.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: Math.random() * 3 + 1.5, // Размер снежинок
-        d: Math.random() * count,
-        speed: Math.random() * 1 + 0.5 // Скорость падения
-      });
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (let i = 0; i < count; i++) {
-        const f = snowflakes[i];
-        ctx.moveTo(f.x, f.y);
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
-      }
-      ctx.fill();
-      update();
-      requestAnimationFrame(draw);
-    }
-
-    let angle = 0;
-    function update() {
-      angle += 0.01;
-      for (let i = 0; i < count; i++) {
-        const f = snowflakes[i];
-        f.y += f.speed;
-        f.x += Math.sin(angle + f.d) * 0.5;
-
-        if (f.y > height) {
-          snowflakes[i] = { x: Math.random() * width, y: -10, r: f.r, d: f.d, speed: f.speed };
-        }
-      }
-    }
-
-    draw();
-  })();
+  // Создаём новую снежинку каждые 250 миллисекунд
+  setInterval(createSnowflake, 250);
 </script>
