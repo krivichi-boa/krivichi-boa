@@ -72,5 +72,5 @@ author_profile: true
     }, 7000);
   }
 
-  setInterval(createSnowflake, 150); // Частота появления (меньше число = гуще снег)
+  setInterval(createSnowflake, 20); // Частота появления (меньше число = гуще снег)
 </script>
