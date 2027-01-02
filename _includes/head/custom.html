@@ -152,7 +152,7 @@ s0.parentNode.insertBefore(s1,s0);
 <script>
   const container = document.getElementById('snow-container');
   const snowSymbols = ['❄', '❅', '❆'];
-  const maxSnowflakes = 140; // Увеличено количество снежинок для плотной метели
+  const maxSnowflakes = 240; // Увеличено количество снежинок для плотной метели
   let currentWind = 45;
   let targetWind = 45;
 
@@ -163,7 +163,7 @@ s0.parentNode.insertBefore(s1,s0);
 
   // Чуть более резкая смена порывов (0.05 вместо 0.03)
   function updateWind() {
-    currentWind += (targetWind - currentWind) * 0.03;
+    currentWind += (targetWind - currentWind) * 0.05;
     document.documentElement.style.setProperty('--wind', currentWind.toFixed(2) + 'vw');
     requestAnimationFrame(updateWind);
   }
