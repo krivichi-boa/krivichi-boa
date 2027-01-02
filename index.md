@@ -42,7 +42,7 @@ author_profile: true
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 9999;
+    z-index: 99999;
   }
 </style>
 
@@ -56,30 +56,32 @@ author_profile: true
   let width = canvas.width = window.innerWidth;
   let height = canvas.height = window.innerHeight;
 
-  // Настройки сугробов
-  const colWidth = 4; // Ширина колонки сугроба в пикселях
+  const colWidth = 4;
   let cols = Math.ceil(width / colWidth);
   let snowPile = new Float32Array(cols);
-  const maxSnowHeight = 90; // Максимальная высота сугроба (в пикселях)
+  const maxSnowHeight = 85;
 
-  // Настройки трактора
   const tractor = {
     x: -140,
-    width: 110,
-    height: 60,
-    speed: 2.2,
+    speed: 2.5,
     active: false,
-    triggerHeight: 45 // Высота сугроба, при которой выезжает трактор
+    triggerHeight: 22 // Пониженный порог: трактор выезжает чаще
   };
 
-  // Настройки снежинок
+  // Тестовый первый выезд через 3 секунды после загрузки страницы
+  setTimeout(() => {
+    if (!tractor.active) {
+      tractor.active = true;
+      tractor.x = -140;
+    }
+  }, 3000);
+
   const flakes = [];
-  const maxFlakes = 110;
+  const maxFlakes = 130;
   const symbols = ['❄', '❅', '❆'];
   let wind = 0.5;
   let targetWind = 0.5;
 
-  // Меняем порывы ветра каждые 4 секунды
   setInterval(() => {
     targetWind = (Math.random() - 0.5) * 4;
   }, 4000);
@@ -96,7 +98,7 @@ author_profile: true
       x: Math.random() * (width + 200) - 100,
       y: -20,
       size: Math.random() * 14 + 10,
-      speedY: Math.random() * 2 + 1.5,
+      speedY: Math.random() * 2.2 + 1.8,
       symbol: symbols[Math.floor(Math.random() * symbols.length)],
       angle: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 0.05,
@@ -104,30 +106,27 @@ author_profile: true
     };
   }
 
-  // Начальное заполнение снежинками
   for (let i = 0; i < maxFlakes; i++) {
     const f = createFlake();
     f.y = Math.random() * height;
     flakes.push(f);
   }
 
-  // Плавное сглаживание сугробов, чтобы не было острых пиков
   function smoothSnow() {
     for (let i = 1; i < cols - 1; i++) {
       const diffLeft = snowPile[i] - snowPile[i - 1];
-      if (diffLeft > 3) {
-        snowPile[i] -= diffLeft * 0.25;
-        snowPile[i - 1] += diffLeft * 0.25;
+      if (diffLeft > 4) {
+        snowPile[i] -= diffLeft * 0.2;
+        snowPile[i - 1] += diffLeft * 0.2;
       }
       const diffRight = snowPile[i] - snowPile[i + 1];
-      if (diffRight > 3) {
-        snowPile[i] -= diffRight * 0.25;
-        snowPile[i + 1] += diffRight * 0.25;
+      if (diffRight > 4) {
+        snowPile[i] -= diffRight * 0.2;
+        snowPile[i + 1] += diffRight * 0.2;
       }
     }
   }
 
-  // Отрисовка трактора с отвалом
   function drawTractor(x, y) {
     ctx.save();
     ctx.translate(x, y);
@@ -138,7 +137,7 @@ author_profile: true
     ctx.arc(102, 52, 16, Math.PI, 0);
     ctx.fill();
 
-    // Ковш (отвал) спереди
+    // Ковш (отвал)
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
     ctx.moveTo(85, 30);
@@ -154,11 +153,11 @@ author_profile: true
     ctx.fillStyle = '#334155';
     ctx.fillRect(68, 45, 18, 6);
 
-    // Корпус трактора (капот)
-    ctx.fillStyle = '#0284c7'; // Синий корпус
+    // Капот трактора
+    ctx.fillStyle = '#0284c7';
     ctx.fillRect(42, 26, 36, 22);
 
-    // Выхлопная труба и дымок
+    // Выхлопная труба и дым
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(64, 12, 5, 14);
     ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
@@ -169,7 +168,6 @@ author_profile: true
     // Кабина
     ctx.fillStyle = '#0369a1';
     ctx.fillRect(14, 8, 30, 36);
-    // Окно кабины
     ctx.fillStyle = '#bae6fd';
     ctx.fillRect(19, 13, 20, 16);
 
@@ -180,7 +178,7 @@ author_profile: true
     ctx.arc(29, 5, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Заднее большое колесо
+    // Заднее колесо
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(24, 48, 15, 0, Math.PI * 2);
@@ -205,11 +203,8 @@ author_profile: true
 
   function animate() {
     ctx.clearRect(0, 0, width, height);
-
-    // Плавное изменение ветра
     wind += (targetWind - wind) * 0.02;
 
-    // 1. Обновляем и рисуем снежинки
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -221,23 +216,23 @@ author_profile: true
       f.y += f.speedY;
       f.angle += f.spin;
 
-      // Возврат при улёте за боковые границы
       if (f.x > width + 50) f.x = -50;
       if (f.x < -50) f.x = width + 50;
 
-      // Проверка столкновения с сугробом
       const colIndex = Math.floor(f.x / colWidth);
       const pileHeight = (colIndex >= 0 && colIndex < cols) ? snowPile[colIndex] : 0;
 
       if (f.y >= height - pileHeight) {
         if (colIndex >= 0 && colIndex < cols && snowPile[colIndex] < maxSnowHeight) {
-          snowPile[colIndex] += 1.8; // Наращиваем сугроб
+          // Ускоренное накопление сугроба (захватывает соседние колонки)
+          snowPile[colIndex] += 2.8;
+          if (colIndex > 0) snowPile[colIndex - 1] += 1.4;
+          if (colIndex < cols - 1) snowPile[colIndex + 1] += 1.4;
         }
         flakes[i] = createFlake();
         continue;
       }
 
-      // Рисуем снежинку (тёмно-голубой цвет)
       ctx.save();
       ctx.translate(f.x, f.y);
       ctx.rotate(f.angle);
@@ -250,8 +245,8 @@ author_profile: true
 
     smoothSnow();
 
-    // 2. Рисуем сугробы
-    ctx.fillStyle = '#e0f2fe'; // Светло-голубой оттенок снега, заметный на белом фоне
+    // Отрисовка сугробов
+    ctx.fillStyle = '#e0f2fe';
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 1.5;
 
@@ -266,27 +261,25 @@ author_profile: true
     ctx.fill();
     ctx.stroke();
 
-    // 3. Логика и отрисовка трактора
+    // Запуск и движение трактора
     if (!tractor.active && maxCurrentPile >= tractor.triggerHeight) {
       tractor.active = true;
-      tractor.x = -130;
+      tractor.x = -140;
     }
 
     if (tractor.active) {
       tractor.x += tractor.speed;
 
-      // Счищаем снег перед ковшом трактора
-      const plowFront = tractor.x + 100;
+      const plowFront = tractor.x + 105;
       const startCol = Math.max(0, Math.floor((tractor.x + 10) / colWidth));
       const endCol = Math.min(cols - 1, Math.floor(plowFront / colWidth));
 
       for (let c = startCol; c <= endCol; c++) {
-        snowPile[c] = Math.max(0, snowPile[c] - 4);
+        snowPile[c] = 0; // Полностью счищает сугроб под ковшом
       }
 
       drawTractor(tractor.x, height - 62);
 
-      // Когда трактор проехал весь экран, прячем его до следующего снегопада
       if (tractor.x > width + 50) {
         tractor.active = false;
       }
@@ -298,5 +291,3 @@ author_profile: true
   animate();
 })();
 </script>
-
-
