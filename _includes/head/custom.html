@@ -116,207 +116,191 @@ s0.parentNode.insertBefore(s1,s0);
 
 
 
+<!-- Анимация снега, сугробов и снегоуборочного трактора -->
 <style>
-  #snow-canvas-layer {
+  #snow-tractor-canvas {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 9999;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none; /* Пропускает клики на элементы сайта сквозь анимацию */
+    z-index: 99999;
   }
 </style>
 
-<canvas id="snow-canvas-layer"></canvas>
+<canvas id="snow-tractor-canvas"></canvas>
 
 <script>
 (function() {
-  const canvas = document.getElementById('snow-canvas-layer');
+  const canvas = document.getElementById('snow-tractor-canvas');
   const ctx = canvas.getContext('2d');
 
   let width = canvas.width = window.innerWidth;
   let height = canvas.height = window.innerHeight;
 
-  // Настройки снега и трактора
-  const config = {
-    snowColor: '#1e90ff',        // Тёмно-голубой цвет снежинок (DodgerBlue)
-    driftColor: '#b3daff',       // Светло-голубой оттенок для сугробов (чтобы был виден на белом)
-    symbols: ['❄', '❅', '❆'],    // Символы снежинок
-    maxFlakes: 100,              // Количество снежинок на экране
-    maxDriftHeight: 55,          // Максимальная высота сугроба (в пикселях), после которой выезжает трактор
-    tractorSpeed: 3.5            // Скорость движения трактора
-  };
-
-  // Массив высот сугробов для каждого пикселя ширины экрана
-  let snowDrift = new Float32Array(width);
-
-  // Состояние трактора
-  const tractor = {
-    active: false,
-    x: -160,
-    width: 130,
-    height: 75,
-    pileSize: 0 // Сколько снега трактор толкает перед ковшом
-  };
-
   window.addEventListener('resize', () => {
-    const newWidth = window.innerWidth;
-    const newDrift = new Float32Array(newWidth);
-    const copyLen = Math.min(width, newWidth);
-    for (let i = 0; i < copyLen; i++) {
-      newDrift[i] = snowDrift[i];
-    }
-    width = canvas.width = newWidth;
+    width = canvas.width = window.innerWidth;
     height = canvas.height = window.innerHeight;
-    snowDrift = newDrift;
+    initSnowdrift();
   });
 
-  // Класс снежинки
+  // --- НАСТРОЙКИ ---
+  const snowColor = '#1e6091';      // Тёмно-голубой цвет снежинок
+  const driftColor = '#d9edff';     // Светло-голубой оттенок сугроба для контраста
+  const snowSymbols = ['❄', '❅', '❆'];
+  const maxFlakes = 110;            // Плотность снегопада
+  const triggerHeight = 55;         // Высота сугроба (в пикселях), при которой выезжает трактор
+
+  // Массив высот сугроба по ширине экрана
+  let drift = [];
+  function initSnowdrift() {
+    drift = new Array(Math.ceil(width)).fill(0);
+  }
+  initSnowdrift();
+
+  // --- СНЕЖИНКИ ---
+  const flakes = [];
+  let wind = 0.5;
+  let targetWind = 0.5;
+
+  setInterval(() => {
+    targetWind = (Math.random() - 0.5) * 3.5; // Порывы ветра
+  }, 4000);
+
   class Snowflake {
     constructor() {
       this.reset(true);
     }
-
     reset(initial = false) {
-      this.x = Math.random() * width;
+      this.x = Math.random() * (width + 200) - 100;
       this.y = initial ? Math.random() * height : -20;
-      this.size = Math.random() * 12 + 10;
-      this.speedY = Math.random() * 1.8 + 1.2;
-      this.speedX = (Math.random() - 0.5) * 1.2;
-      this.symbol = config.symbols[Math.floor(Math.random() * config.symbols.length)];
+      this.size = Math.random() * 14 + 10;
+      this.speedY = Math.random() * 2 + 1.5;
+      this.symbol = snowSymbols[Math.floor(Math.random() * snowSymbols.length)];
       this.opacity = Math.random() * 0.6 + 0.4;
       this.angle = Math.random() * Math.PI * 2;
-      this.spin = (Math.random() - 0.5) * 0.04;
+      this.spin = (Math.random() - 0.5) * 0.05;
     }
-
     update() {
       this.y += this.speedY;
-      this.x += this.speedX + Math.sin(this.angle) * 0.5;
+      this.x += wind + Math.sin(this.angle) * 0.5;
       this.angle += this.spin;
 
-      if (this.x < 0) this.x = width;
-      if (this.x > width) this.x = 0;
-
       const idx = Math.floor(this.x);
-      const groundLevel = height - (snowDrift[idx] || 0);
-
-      // Если снежинка коснулась земли или сугроба
-      if (this.y >= groundLevel) {
-        this.addSnowToDrift(idx);
+      if (idx >= 0 && idx < drift.length) {
+        const groundY = height - drift[idx];
+        if (this.y >= groundY) {
+          // Снежинка упала: увеличиваем сугроб и сглаживаем края
+          this.accumulate(idx);
+          this.reset();
+        }
+      } else if (this.y > height) {
         this.reset();
       }
     }
-
-    addSnowToDrift(idx) {
-      const radius = 18;
+    accumulate(idx) {
+      const radius = 14;
       for (let i = -radius; i <= radius; i++) {
-        const targetIdx = idx + i;
-        if (targetIdx >= 0 && targetIdx < width) {
-          // Плавная горка по кривой косинуса
-          const add = Math.cos((i / radius) * (Math.PI / 2)) * 0.45;
-          snowDrift[targetIdx] = Math.min(config.maxDriftHeight + 15, snowDrift[targetIdx] + add);
+        const pos = idx + i;
+        if (pos >= 0 && pos < drift.length) {
+          const factor = Math.cos((i / radius) * (Math.PI / 2));
+          drift[pos] = Math.min(height * 0.35, drift[pos] + factor * 0.45);
         }
       }
     }
-
     draw() {
       ctx.save();
       ctx.translate(this.x, this.y);
       ctx.rotate(this.angle);
       ctx.globalAlpha = this.opacity;
-      ctx.fillStyle = config.snowColor;
+      ctx.fillStyle = snowColor;
       ctx.font = `${this.size}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(this.symbol, 0, 0);
+      ctx.fillText(this.symbol, -this.size / 2, this.size / 2);
       ctx.restore();
     }
   }
 
-  const flakes = Array.from({ length: config.maxFlakes }, () => new Snowflake());
+  for (let i = 0; i < maxFlakes; i++) {
+    flakes.push(new Snowflake());
+  }
 
-  // Отрисовка трактора
+  // --- ТРАКТОР-УБОРЩИК ---
+  const tractor = {
+    active: false,
+    x: -150,
+    speed: 3.2,
+    width: 110,
+    height: 60
+  };
+
   function drawTractor(x, y) {
     ctx.save();
     ctx.translate(x, y);
 
-    // Снежный ком перед ковшом
-    if (tractor.pileSize > 2) {
-      ctx.fillStyle = config.driftColor;
-      ctx.beginPath();
-      ctx.arc(128, 0, Math.min(48, tractor.pileSize), Math.PI, 0, false);
-      ctx.fill();
-    }
-
-    // Отвал (ковш) спереди
-    ctx.fillStyle = '#ff9800';
-    ctx.strokeStyle = '#e65100';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(105, -35);
-    ctx.quadraticCurveTo(122, -15, 118, 0);
-    ctx.lineTo(100, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Крепление ковша
-    ctx.fillStyle = '#424242';
-    ctx.fillRect(85, -14, 22, 6);
-
-    // Кабина трактора
-    ctx.fillStyle = '#1565c0'; // Синий корпус
-    ctx.fillRect(15, -62, 42, 34);
-    
-    // Окно кабины
-    ctx.fillStyle = '#e1f5fe';
-    ctx.fillRect(32, -57, 20, 22);
-
-    // Крыша
-    ctx.fillStyle = '#0d47a1';
-    ctx.fillRect(10, -66, 52, 5);
-
-    // Мигалка на крыше
-    ctx.fillStyle = (Math.floor(Date.now() / 200) % 2 === 0) ? '#ff5722' : '#ffeb3b';
-    ctx.beginPath();
-    ctx.arc(36, -69, 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Капот
-    ctx.fillStyle = '#1976d2';
-    ctx.fillRect(57, -45, 38, 22);
-
-    // Выхлопная труба
-    ctx.fillStyle = '#333333';
-    ctx.fillRect(78, -60, 5, 15);
-
     // Заднее большое колесо
-    ctx.fillStyle = '#212121';
+    ctx.fillStyle = '#222';
     ctx.beginPath();
-    ctx.arc(32, -18, 18, 0, Math.PI * 2);
+    ctx.arc(25, -18, 18, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#90a4ae';
+    ctx.fillStyle = '#f4a261';
     ctx.beginPath();
-    ctx.arc(32, -18, 8, 0, Math.PI * 2);
+    ctx.arc(25, -18, 8, 0, Math.PI * 2);
     ctx.fill();
 
     // Переднее колесо
-    ctx.fillStyle = '#212121';
+    ctx.fillStyle = '#222';
     ctx.beginPath();
-    ctx.arc(82, -12, 12, 0, Math.PI * 2);
+    ctx.arc(75, -12, 12, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#90a4ae';
+    ctx.fillStyle = '#f4a261';
     ctx.beginPath();
-    ctx.arc(82, -12, 5, 0, Math.PI * 2);
+    ctx.arc(75, -12, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Корпус трактора (оранжевый)
+    ctx.fillStyle = '#e76f51';
+    ctx.fillRect(15, -42, 68, 24);
+
+    // Кабина
+    ctx.fillStyle = '#264653';
+    ctx.fillRect(18, -68, 34, 26);
+    ctx.fillStyle = '#a8dadc'; // Окно
+    ctx.fillRect(22, -64, 26, 18);
+
+    // Мигалка на крыше
+    ctx.fillStyle = Math.floor(Date.now() / 200) % 2 === 0 ? '#ffb703' : '#fb8500';
+    ctx.beginPath();
+    ctx.arc(35, -71, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Выхлопная труба
+    ctx.fillStyle = '#333';
+    ctx.fillRect(68, -56, 5, 14);
+
+    // Снегоуборочный ковш спереди
+    ctx.fillStyle = '#ffb703';
+    ctx.beginPath();
+    ctx.moveTo(85, -35);
+    ctx.quadraticCurveTo(108, -18, 105, 0);
+    ctx.lineTo(88, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Куча сгребаемого снега перед ковшом
+    ctx.fillStyle = driftColor;
+    ctx.beginPath();
+    ctx.arc(112, -10, 14, 0, Math.PI * 2);
+    ctx.arc(122, -5, 9, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
   }
 
-  // Основной цикл анимации
+  // --- ОСНОВНОЙ ЦИКЛ ОТРИСОВКИ ---
   function animate() {
     ctx.clearRect(0, 0, width, height);
+    wind += (targetWind - wind) * 0.02;
 
     // 1. Обновляем и рисуем снежинки
     for (let flake of flakes) {
@@ -324,47 +308,47 @@ s0.parentNode.insertBefore(s1,s0);
       flake.draw();
     }
 
-    // 2. Проверяем, не пора ли вызывать трактор
-    if (!tractor.active) {
-      let maxSnow = 0;
-      for (let i = 0; i < width; i += 10) {
-        if (snowDrift[i] > maxSnow) maxSnow = snowDrift[i];
-      }
-      if (maxSnow >= config.maxDriftHeight) {
-        tractor.active = true;
-        tractor.x = -150;
-        tractor.pileSize = 5;
-      }
-    }
-
-    // 3. Рисуем сугробы
-    ctx.fillStyle = config.driftColor;
+    // 2. Рисуем сугробы внизу экрана
+    ctx.fillStyle = driftColor;
     ctx.beginPath();
     ctx.moveTo(0, height);
-    for (let x = 0; x < width; x++) {
-      ctx.lineTo(x, height - snowDrift[x]);
+    for (let x = 0; x < drift.length; x++) {
+      ctx.lineTo(x, height - drift[x]);
     }
     ctx.lineTo(width, height);
     ctx.closePath();
     ctx.fill();
 
-    // 4. Двигаем трактор и убираем снег
-    if (tractor.active) {
-      tractor.x += config.tractorSpeed;
-      const bladeStart = Math.max(0, Math.floor(tractor.x + 80));
-      const bladeEnd = Math.min(width, Math.floor(tractor.x + 125));
+    // Лёгкая верхняя кромка сугроба для объёма
+    ctx.strokeStyle = '#90caf9';
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-      for (let i = bladeStart; i < bladeEnd; i++) {
-        if (snowDrift[i] > 2) {
-          tractor.pileSize = Math.min(45, tractor.pileSize + snowDrift[i] * 0.02);
-          snowDrift[i] = 2; // Оставляем тонкий слой снега после проезда
+    // 3. Проверяем, пора ли вызывать трактор
+    if (!tractor.active) {
+      const maxDrift = Math.max(...drift);
+      if (maxDrift >= triggerHeight) {
+        tractor.active = true;
+        tractor.x = -140;
+      }
+    }
+
+    // 4. Движение и уборка снега трактором
+    if (tractor.active) {
+      tractor.x += tractor.speed;
+      const bladeFront = Math.floor(tractor.x + 110);
+      const bladeBack = Math.floor(tractor.x + 20);
+
+      // Срезаем сугроб под ковшом
+      for (let i = bladeBack; i <= bladeFront; i++) {
+        if (i >= 0 && i < drift.length) {
+          drift[i] = Math.max(0, drift[i] - 4);
         }
       }
 
       drawTractor(tractor.x, height);
 
-      // Когда трактор полностью уехал за правый край
-      if (tractor.x > width + 100) {
+      if (tractor.x > width + 50) {
         tractor.active = false;
       }
     }
